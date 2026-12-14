@@ -23,6 +23,18 @@ class Confidence(str, Enum):
     low = "low"
 
 
+class UseCase(str, Enum):
+    """Devin use-case buckets; headings in knowledge/use_cases.md. A signal must map to one."""
+
+    migration = "migration"            # code migration and modernization
+    data_migration = "data_migration"  # data platform migration
+    tech_debt = "tech_debt"            # tech debt cleanup
+    security = "security"              # security vulnerability remediation
+    testing = "testing"                # test coverage and QA
+    triage = "triage"                  # bug triage and incident response
+    throughput = "throughput"          # backlog throughput (tickets to PRs)
+
+
 class Source(BaseModel):
     """Where a fact came from. Every claim shown to a rep must cite one."""
 
@@ -53,7 +65,7 @@ class Signal(BaseModel):
 
     claim: str
     why_it_matters: str
-    use_case: str | None = None  # maps to an entry in knowledge/use_cases.md
+    use_case: UseCase
     strength: Confidence = Confidence.medium
     sources: list[Source] = []
     related_contacts: list[str] = []

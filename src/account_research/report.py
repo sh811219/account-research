@@ -30,8 +30,7 @@ def to_markdown(r: AccountReport) -> str:
         out += ["## Evidence they could use Devin today", ""]
         for s in r.signals:
             out += [f"### {s.claim} ({s.strength.value})", s.why_it_matters]
-            if s.use_case:
-                out.append(f"_Use case: {s.use_case}_")
+            out.append(f"_Use case: {s.use_case.value}_")
             if s.sources:
                 out.append(_cite(s.sources))
             out.append("")

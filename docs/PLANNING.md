@@ -9,6 +9,8 @@ learning loop) is built. These stages are stubs, pending design:
 - `stages/messaging.py`: email + LinkedIn drafts
 - `sources/`: data-source connectors
 
+Signal design draft: [SIGNALS.md](SIGNALS.md). Test set: `evals/accounts.json`, run with `acct eval`.
+
 ## Open questions
 
 - Which signals count as real evidence, and how strong is each kind?

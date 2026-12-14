@@ -156,6 +156,34 @@ def _learn() -> None:
         console.print(f"- {c}")
 
 
+@app.command(name="eval")
+def eval_cmd(
+    only: Optional[list[str]] = typer.Option(None, "--only", help="Account id(s) to run."),
+) -> None:
+    """Backtest signals against known Devin customers (evals/accounts.json), in blind mode."""
+    from rich.table import Table
+
+    from . import evals
+
+    cases = [c for c in evals.load_cases() if not only or c.id in only]
+    table = Table("account", "expected", "found", "recall", "extra", "leaked", "result")
+    results = []
+    for c in cases:
+        with console.status(f"{c.id}…"):
+            r = evals.run_case(c, signals_stage.run)
+        results.append(r)
+        table.add_row(
+            c.id, ", ".join(sorted(u.value for u in c.expected)),
+            ", ".join(sorted(u.value for u in r.found)) or "-",
+            f"{r.recall:.0%}", ", ".join(sorted(u.value for u in r.extra)) or "-",
+            str(len(r.leaked)), "[green]pass[/]" if r.passed else f"[red]{r.error or 'fail'}[/]",
+        )
+    console.print(table)
+    if results:
+        mean = sum(r.recall for r in results) / len(results)
+        console.print(f"mean recall {mean:.0%} · passed {sum(r.passed for r in results)}/{len(results)}")
+
+
 @app.command()
 def learn() -> None:
     """Distill new feedback into knowledge/lessons.md."""

@@ -29,6 +29,7 @@ acct draft    acme.com    # email + LinkedIn drafts
 acct run      acme.com    # full loop, then asks for feedback
 acct feedback <draft_id> --rating 4 --comment "too long"
 acct learn                # fold feedback into knowledge/lessons.md
+acct eval                 # backtest signals on known Devin customers (blind mode)
 ```
 
 Reports are written to `data/runs/<run_id>/report.md` (for reps) and

@@ -27,6 +27,11 @@ class Settings:
     # "live": hit the network and record. "replay": only read the cache; a miss is an error.
     cache_mode: str = os.getenv("ACCT_CACHE_MODE", "live")
 
+    # Blind mode (used by evals): research must not see Devin's own marketing about
+    # the account, or the test is trivially passed by reading the case study.
+    blind: bool = os.getenv("ACCT_BLIND", "") == "1"
+    blind_domains: tuple[str, ...] = ("devin.ai", "cognition.ai", "cognition.com", "windsurf.com")
+
     github_token: str | None = os.getenv("GITHUB_TOKEN")
 
     @property

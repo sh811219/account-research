@@ -108,8 +108,17 @@ def agent(
     """Run a research loop; return the model's final text. The whole transcript is cached."""
     kw = _common(model, effort)
     local = {t.name: t for t in tools}
-    tool_specs = [t.spec() for t in tools] + ([WEB_SEARCH, WEB_FETCH] if web else [])
-    key = {"prompt": prompt, "system": system, "tools": sorted(local), "web": web, **kw}
+    web_tools = [WEB_SEARCH, WEB_FETCH] if web else []
+    s = get_settings()
+    if s.blind:
+        web_tools = [{**t, "blocked_domains": list(s.blind_domains)} for t in web_tools]
+        system += (
+            "\n\nBLIND MODE: ignore any source that discusses Devin, Cognition or Windsurf, "
+            "including the company's own announcements about adopting them. Base findings only "
+            "on evidence of the underlying engineering need."
+        )
+    tool_specs = [t.spec() for t in tools] + web_tools
+    key = {"prompt": prompt, "system": system, "tools": sorted(local), "web": web_tools, **kw}
 
     def run() -> str:
         messages: list[dict] = [{"role": "user", "content": prompt}]

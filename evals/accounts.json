@@ -1,0 +1,12 @@
+{
+  "_about": "Test accounts: published Devin customers whose bought use cases are known. In blind mode the agent must rediscover these use cases from public evidence of the engineering need, without reading Devin/Cognition material. 'expected' lists the use cases the customer story says they bought Devin for. Source: knowledge/customers.md (vendor-published; verify).",
+  "accounts": [
+    {"id": "nubank",   "query": "nubank.com.br",       "expected": ["migration", "data_migration"], "story": "https://devin.ai/customers/nubank"},
+    {"id": "itau",     "query": "itau.com.br",         "expected": ["migration", "testing", "security"], "story": "https://devin.ai/customers/itau"},
+    {"id": "wayfair",  "query": "wayfair.com",         "expected": ["migration", "testing", "throughput"], "story": "https://devin.ai/customers/wayfair"},
+    {"id": "access",   "query": "theaccessgroup.com",  "expected": ["migration", "triage", "throughput"], "story": "https://devin.ai/customers/access-group"},
+    {"id": "ramp",     "query": "ramp.com",            "expected": ["tech_debt"], "story": "https://devin.ai/customers/ramp"},
+    {"id": "fefundinfo", "query": "fefundinfo.com",    "expected": ["throughput"], "story": "https://devin.ai/customers/fefundinfo"},
+    {"id": "angellist", "query": "angellist.com",      "expected": ["data_migration"], "story": "secondary source; verify"}
+  ]
+}
