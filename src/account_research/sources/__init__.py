@@ -22,4 +22,6 @@ def register(tool: LocalTool) -> LocalTool:
 
 
 def all_tools() -> list[LocalTool]:
+    from . import bereach  # noqa: F401  (registers its tools)
+
     return list(_REGISTRY)

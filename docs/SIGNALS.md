@@ -35,6 +35,7 @@ The rules below exist to keep filler away from reps.
 | SEC filings / earnings (EDGAR full-text) | Efficiency mandates, AI investment, headcount, modernization spend | throughput (exec "why now"), migration | **Yes** for public cos (Nubank and Itaú file 20-Fs) |
 | Engineering blog, conference talks | Web search + fetch; summarize posts about migrations, flaky tests, incidents | all; best for quotes | No: web search |
 | News / press | Exec hires, M&A, layoffs, incidents, cloud deals | why-now context, triage, security | No: web search |
+| BeReach (`sources/bereach.py`) | Posts by employees on a topic ("migration", "legacy", "on-call"); dated company events; people at the company by role | all (posts are first-party quotes); why-now; feeds contacts | **Yes** (built, read-only) |
 | Status page / incidents | Public incident history | triage | Later, if evals show a gap |
 
 ## Pipeline
@@ -60,6 +61,8 @@ Caveats:
 ## Open questions
 
 - Should job-post coverage go beyond the three public ATS APIs (Workday is common at banks)?
+  BeReach's `/search/linkedin/jobs` would cover them, but it searches through the rep's
+  connected LinkedIn account, so it's left out of the read-only connector for now.
 - Cap of ~8 signals per account: right number?
 - Should "already uses Copilot/Cursor" be its own signal type (competitive displacement) or
   context on throughput?

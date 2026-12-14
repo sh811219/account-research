@@ -39,3 +39,14 @@ def get_text(url: str, params: dict | None = None, headers: dict | None = None) 
         return r.text
 
     return cache.cached("http_text", {"url": url, "params": params}, fetch)
+
+
+def post_json(url: str, body: dict, headers: dict | None = None, namespace: str = "http_post") -> Any:
+    """POST a JSON body. The body is part of the cache key; headers are not."""
+
+    def fetch() -> Any:
+        r = client().post(url, json=body, headers=headers)
+        r.raise_for_status()
+        return r.json()
+
+    return cache.cached(namespace, {"url": url, "body": body}, fetch)
