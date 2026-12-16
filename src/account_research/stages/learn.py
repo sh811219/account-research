@@ -39,3 +39,14 @@ def run() -> Playbook | None:
     knowledge.path("lessons.md").write_text(body)
     store.mark_distilled([r["id"] for r in rows])
     return pb
+
+
+def run_with_diff() -> tuple[list[str], list[str]] | None:
+    """Run learning and return the lessons it (added or reworded, removed); None if no feedback."""
+    before = knowledge.load("lessons.md").splitlines()
+    if run() is None:
+        return None
+    after = knowledge.load("lessons.md").splitlines()
+    added = [x[2:] for x in after if x.startswith("- ") and x not in before]
+    removed = [x[2:] for x in before if x.startswith("- ") and x not in after]
+    return added, removed

@@ -38,6 +38,16 @@ engineers to review. ([devin.ai](https://devin.ai/), [docs](https://docs.devin.a
   ([Cognizant](https://investors.cognizant.com/news-and-events/news/news-details/2026/Cognizant-and-Cognition-Partner-to-Scale-Autonomous-Software-Engineering-and-Deliver-Business-Value-Across-Enterprise-Operations/default.aspx))
 - **Commercial**: an "AI Productivity Guarantee" for enterprise customers was reported (secondary source; verify).
 
+## Partners
+Devin works alongside these: never frame one as a rival, an alternative, or something to argue
+against. Pitch Devin with them. One name per line (`- **Name**: note`); the code reads this list.
+- **AWS Transform**: see "Devin in AWS Transform" above.
+- **AWS**: delivery partner.
+- **Databricks**: data platform migrations, see above.
+- **Cognizant**: delivery partner.
+- **Infosys**: delivery partner.
+- **McKinsey**: alliance.
+
 ## Pricing (context only; don't put in outbound)
 Free, Pro ($20/mo), Max ($200/mo), Teams ($80/mo minimum, usage-based) and custom Enterprise
 (ACU-based, set per order form). ([blog](https://cognition.com/blog/new-self-serve-plans-for-devin))

@@ -6,3 +6,9 @@ __pycache__/
 .pytest_cache/
 # Local state. Commit curated sample runs explicitly with `git add -f`.
 data/
+
+# Tester results: they name real people from the drafts
+docs/TEST-RESULTS.md
+docs/test-screenshots/
+.DS_Store
+docs/WRITEUP-HANDOFF.md

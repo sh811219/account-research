@@ -1,4 +1,5 @@
-"""Runtime settings. Everything is overridable by environment variable."""
+"""Runtime settings. Everything is overridable by environment variable, or in a `.env`
+file in the repo root (real environment variables win)."""
 
 from __future__ import annotations
 
@@ -7,6 +8,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_env(path: Path) -> None:
+    """Read KEY=value lines into the environment without overriding what is already set."""
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip().removeprefix("export ")
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        if value.strip():
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+load_env(REPO_ROOT / ".env")  # before Settings, whose defaults read the environment
 
 
 @dataclass(frozen=True)
@@ -26,6 +43,9 @@ class Settings:
 
     # "live": hit the network and record. "replay": only read the cache; a miss is an error.
     cache_mode: str = os.getenv("ACCT_CACHE_MODE", "live")
+
+    # Live runs refetch web data older than this. Replay ignores it.
+    cache_ttl_hours: float = float(os.getenv("ACCT_CACHE_TTL_HOURS", "24"))
 
     # Blind mode (used by evals): research must not see Devin's own marketing about
     # the account, or the test is trivially passed by reading the case study.

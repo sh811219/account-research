@@ -1,10 +1,9 @@
 """BeReach connector (https://api.bereach.ai, OpenAPI: /openapi.json).
 
-Used for the parts of research that live on LinkedIn without scraping it ourselves:
-  - people at a company by role          -> contacts stage (buying center)
-  - posts by people at a company         -> signals (engineers posting about a migration)
-  - dated company events                 -> signals (why now: raise, new exec, hiring)
-  - company page                         -> research (size, industry, description)
+Optional tools for the signals stage's web research, for what lives on LinkedIn, without
+scraping it ourselves: people at the company by role, posts by people there (engineers posting
+about a migration), and dated company events (why now: a raise, a new exec, hiring). Contacts
+come from Sumble, not from here.
 
 Read-only by design. BeReach can also send LinkedIn messages, connection requests
 and scheduled DMs; none of those endpoints are reachable from this module, so the

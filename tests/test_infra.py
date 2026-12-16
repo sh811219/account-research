@@ -8,14 +8,6 @@ from account_research.models import AccountReport, Account, MessageDraft
 from account_research import report
 
 
-@pytest.fixture(autouse=True)
-def tmp_data(tmp_path):
-    original = get_settings()
-    set_settings(dataclasses.replace(original, data_dir=tmp_path, cache_mode="live"))
-    yield
-    set_settings(original)
-
-
 def test_cache_records_then_replays():
     calls = []
     assert cache.cached("t", {"a": 1}, lambda: calls.append(1) or "v") == "v"

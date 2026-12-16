@@ -41,6 +41,27 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at  TEXT NOT NULL,
   distilled   INTEGER NOT NULL DEFAULT 0  -- 1 once folded into lessons.md
 );
+CREATE TABLE IF NOT EXISTS verdicts (  -- one per person per reviewer, set draft by draft
+  run_id     TEXT NOT NULL,
+  contact    TEXT NOT NULL,
+  reviewer   TEXT NOT NULL,
+  verdict    TEXT NOT NULL,      -- send | edit | dont
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, contact, reviewer)
+);
+CREATE TABLE IF NOT EXISTS reviews (
+  run_id     TEXT NOT NULL,
+  reviewer   TEXT NOT NULL,
+  account    TEXT NOT NULL,
+  people     INTEGER NOT NULL,
+  send       INTEGER NOT NULL,   -- send as is
+  edit       INTEGER NOT NULL,   -- send with edits
+  dont       INTEGER NOT NULL,   -- don't send
+  score      REAL NOT NULL,      -- 0-100: send 1, edit 0.5, don't 0, averaged
+  flagged    INTEGER NOT NULL,   -- drafts code had flagged before the review
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, reviewer)
+);
 """
 
 
@@ -91,6 +112,16 @@ def add_feedback(
         )
 
 
+def last_comment(draft_id: str | None) -> str | None:
+    """The latest feedback comment on a draft, e.g. why it wasn't sent."""
+    if not draft_id:
+        return None
+    with connect() as c:
+        row = c.execute("SELECT comment FROM feedback WHERE draft_id=? ORDER BY id DESC LIMIT 1",
+                        (draft_id,)).fetchone()
+    return row[0] if row else None
+
+
 def undistilled_feedback() -> list[dict]:
     with connect() as c:
         rows = c.execute(
@@ -115,3 +146,53 @@ def top_rated_drafts(limit: int = 5) -> list[dict]:
             (limit,),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def has_review(run_id: str, reviewer: str) -> bool:
+    with connect() as c:
+        return c.execute("SELECT 1 FROM reviews WHERE run_id = ? AND reviewer = ?",
+                         (run_id, reviewer)).fetchone() is not None
+
+
+def save_review(**row) -> None:
+    with connect() as c:
+        c.execute("INSERT INTO reviews VALUES (:run_id, :reviewer, :account, :people, :send, :edit, :dont,"
+                  " :score, :flagged, :created_at)", {**row, "created_at": _now()})
+
+
+def reviews(account: str | None = None) -> list[dict]:
+    with connect() as c:
+        rows = c.execute("SELECT * FROM reviews WHERE ? IS NULL OR account = ? ORDER BY run_id, reviewer",
+                         (account, account)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def set_verdict(run_id: str, contact: str, reviewer: str, verdict: str | None) -> None:
+    """Record (or with None, clear) one person's verdict; reviewers go draft by draft."""
+    with connect() as c:
+        c.execute("DELETE FROM verdicts WHERE run_id = ? AND contact = ? AND reviewer = ?",
+                  (run_id, contact, reviewer))
+        if verdict:
+            c.execute("INSERT INTO verdicts VALUES (?,?,?,?,?)", (run_id, contact, reviewer, verdict, _now()))
+
+
+def verdicts(run_id: str, reviewer: str) -> dict[str, str]:
+    with connect() as c:
+        rows = c.execute("SELECT contact, verdict FROM verdicts WHERE run_id = ? AND reviewer = ?",
+                         (run_id, reviewer)).fetchall()
+    return {r["contact"]: r["verdict"] for r in rows}
+
+
+def refresh_review(run_id: str, reviewer: str, account: str, people: int, flagged: int) -> dict | None:
+    """The run's score from the verdicts given so far (unreviewed drafts don't count)."""
+    v = list(verdicts(run_id, reviewer).values())
+    with connect() as c:
+        c.execute("DELETE FROM reviews WHERE run_id = ? AND reviewer = ?", (run_id, reviewer))
+    if not v:
+        return None
+    points = {"send": 1.0, "edit": 0.5, "dont": 0.0}
+    row = dict(run_id=run_id, reviewer=reviewer, account=account, people=people,
+               send=v.count("send"), edit=v.count("edit"), dont=v.count("dont"),
+               score=round(100 * sum(points[x] for x in v) / len(v), 1), flagged=flagged)
+    save_review(**row)
+    return row

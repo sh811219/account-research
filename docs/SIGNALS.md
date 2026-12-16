@@ -1,4 +1,6 @@
-# Signal design (draft for discussion)
+# Signal design
+
+Built in `stages/signals.py`. The GitHub and SEC detectors below are not built yet.
 
 A **signal** is public evidence that an account has a problem Devin solves *today*.
 The rules below exist to keep filler away from reps.
@@ -20,10 +22,22 @@ The rules below exist to keep filler away from reps.
    | medium | two of three |
    | low | one or none. **Dropped** unless a second independent source corroborates it, which upgrades it to medium |
 
+   A signal resting on posts from more than three teams can't score high, however it scores
+   above: wording every team shares ("participate in on-call") describes the company, not a
+   project a rep can name. Repeated template sentences and quotes contained in a longer one
+   are collapsed before scoring.
+
 4. **Corroboration beats volume.** Two sources pointing at the same project (a job post
    *and* a repo *and* a blog post about one migration) is the insight a rep can't find in
    20 minutes. Merge them into one signal with several sources, don't list them three times.
-5. **Attach an owner.** Each signal names the role (and, once contacts exist, the person)
+5. **Check every quote in code.** Each signal carries exact quotes, string-matched against
+   the page they came from. No match means no signal, and closed job posts are rejected.
+   A job post found on the web (a careers page or an aggregator) counts only if the same text
+   is in a role open on the company's own board, and it is then cited from the board. With no
+   board to check, an aggregator's copy isn't first-party.
+6. **Settle AI tools first.** No tools, a competitor, or Devin already present: this decides
+   the pitch. A mention isn't proof of a contract, so the rep is told to check the CRM.
+7. **Attach an owner.** Each signal names the role (and, once contacts exist, the person)
    whose problem it is; that's what messaging hooks onto.
 
 ## Detectors by source
@@ -43,14 +57,19 @@ The rules below exist to keep filler away from reps.
 1. **Gather** (cheap model, connectors + web search in parallel): raw findings, each with source.
 2. **Map and score** (main model, structured output): assign use case, score strength, merge
    corroborating findings, drop low/unmapped.
-3. **Rank**: high before medium; within a tier, prefer corroborated and owner-attached signals.
-   Cap at ~8 per account so the rep reads all of them.
+3. **Rank**: high before medium; within a tier, the model's own best-first order. Ranking by
+   how many posts back a signal put wording every post repeats above named projects.
+   Cap at 5 per account so the rep reads all of them; what was cut is listed under "Left out"
+   in the report, and every dropped quote is in report.json.
 
 ## Testing against known customers
 
 `evals/accounts.json` lists published Devin customers and the use cases they bought for.
 `acct eval` runs the signals stage on each in **blind mode** (Devin/Cognition domains
-blocked; Devin mentions count as leaks) and reports recall per account.
+blocked in every source; Devin mentions count as leaks). A customer passes when at least half
+its known use cases are found, no more than three extra are claimed, and a second model call
+agrees the quotes support each claim. Two control accounts with little engineering should
+return nothing.
 
 Caveats:
 - A customer story covers one deal, so "extra" use cases aren't necessarily wrong: review by hand.
@@ -63,6 +82,3 @@ Caveats:
 - Should job-post coverage go beyond the three public ATS APIs (Workday is common at banks)?
   BeReach's `/search/linkedin/jobs` would cover them, but it searches through the rep's
   connected LinkedIn account, so it's left out of the read-only connector for now.
-- Cap of ~8 signals per account: right number?
-- Should "already uses Copilot/Cursor" be its own signal type (competitive displacement) or
-  context on throughput?

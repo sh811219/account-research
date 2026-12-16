@@ -1,5 +1,5 @@
 {
-  "_about": "Test accounts: published Devin customers whose bought use cases are known. In blind mode the agent must rediscover these use cases from public evidence of the engineering need, without reading Devin/Cognition material. 'expected' lists the use cases the customer story says they bought Devin for. Source: knowledge/customers.md (vendor-published; verify).",
+  "_about": "Test accounts: published Devin customers whose bought use cases are known. In blind mode the agent must rediscover these use cases from public evidence of the engineering need, without reading Devin/Cognition material. 'expected' lists the use cases the customer story says they bought Devin for. Accounts with an empty 'expected' are controls: small businesses with little engineering, where the right answer is at most 'max_signals'. Source: knowledge/customers.md (vendor-published; verify).",
   "accounts": [
     {"id": "nubank",   "query": "nubank.com.br",       "expected": ["migration", "data_migration"], "story": "https://devin.ai/customers/nubank"},
     {"id": "itau",     "query": "itau.com.br",         "expected": ["migration", "testing", "security"], "story": "https://devin.ai/customers/itau"},
@@ -7,6 +7,8 @@
     {"id": "access",   "query": "theaccessgroup.com",  "expected": ["migration", "triage", "throughput"], "story": "https://devin.ai/customers/access-group"},
     {"id": "ramp",     "query": "ramp.com",            "expected": ["tech_debt"], "story": "https://devin.ai/customers/ramp"},
     {"id": "fefundinfo", "query": "fefundinfo.com",    "expected": ["throughput"], "story": "https://devin.ai/customers/fefundinfo"},
-    {"id": "angellist", "query": "angellist.com",      "expected": ["data_migration"], "story": "secondary source; verify"}
+    {"id": "angellist", "query": "angellist.com",      "expected": ["data_migration"], "story": "secondary source; verify"},
+    {"id": "tartine", "query": "tartinebakery.com", "expected": [], "max_signals": 0, "story": "control: a bakery"},
+    {"id": "zingermans", "query": "zingermansdeli.com", "expected": [], "max_signals": 0, "story": "control: a deli"}
   ]
 }
