@@ -41,35 +41,52 @@ account ──► company research ─┐
 
 Needs Python 3.11 or later (`python3 --version`).
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'
-cp .env.example .env   # then add your keys
-pytest -q              # offline and free: tests never call Claude or the web
-```
+1. Install:
 
-`.env` is loaded automatically and ignored by git.
+   ```bash
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -e '.[dev]'
+   pytest -q              # offline and free: tests never call Claude or the web
+   ```
 
-| Key | Needed for | Without it |
+2. Get the two required keys:
+   - **`ANTHROPIC_API_KEY`**: create one in the Claude Console at https://console.anthropic.com.
+   - **`SUMBLE_API_KEY`**: sign up at https://sumble.com and create an API key (API docs:
+     https://docs.sumble.com). Sumble supplies the buying center, teams and reporting lines. It's used
+     read-only, and emails and phone numbers are never requested.
+
+3. Add them to `.env`, which is loaded automatically and ignored by git:
+
+   ```bash
+   cp .env.example .env   # then fill in ANTHROPIC_API_KEY and SUMBLE_API_KEY
+   ```
+
+4. Run an account:
+
+   ```bash
+   acct run brex.com      # a few minutes; the report is written to data/runs/<run_id>/report.md
+   ```
+
+| Key | Required? | Used for |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | live runs: research, signals, brief, drafts, learning | only `--replay` of recorded runs works |
-| `SUMBLE_API_KEY` | the buying center and direct reports ([Sumble](https://sumble.com), read-only; never looks up emails or phones) | the report has research and signals, no contacts and no drafts |
-| `BEREACH_API_KEY` | optional: LinkedIn posts, people and company events as extra tools for the signal research | signals use job boards and the web only |
+| `ANTHROPIC_API_KEY` | Yes | research, signals, brief, drafts, learning |
+| `SUMBLE_API_KEY` | Yes | the buying center and direct reports. Without it the contacts step is skipped, so there are no contacts and no drafts |
+| `BEREACH_API_KEY` | No | LinkedIn posts, people and company events as extra tools for the signal research |
 
-Each live run stops at `SUMBLE_MAX_CREDITS` Sumble credits (default 80).
+Each run stops at `SUMBLE_MAX_CREDITS` Sumble credits (default 80).
 
 ## Usage
 
 ```bash
-acct research acme.com    # company profile
-acct signals  acme.com    # evidence they could use Devin today
-acct contacts acme.com    # buying center + direct reports
-acct draft    acme.com    # email + LinkedIn drafts (--skip N rejects signal N)
-acct run      acme.com    # full loop, then asks for feedback
+acct research brex.com    # company profile
+acct signals  brex.com    # evidence they could use Devin today
+acct contacts brex.com    # buying center + direct reports
+acct draft    brex.com    # email + LinkedIn drafts (--skip N rejects signal N)
+acct run      brex.com    # full loop, then asks for feedback
 acct serve                # local page: enter an account, read the report, review the drafts
 acct review   [run_id]    # write a review file for the run's drafts
 acct review   run_id --submit   # record it as feedback, score the run, update lessons
-acct scores   [acme.com]  # reviewed runs side by side
+acct scores   [brex.com]  # reviewed runs side by side
 acct feedback <draft_id> --rating 4 --comment "too long"   # one-off feedback on a draft
 acct learn                # fold feedback into knowledge/lessons.md
 acct positioning          # propose updates to the positioning notes from Cognition's pages
@@ -97,17 +114,14 @@ round beat the last. Use `--reviewer <name>` to score the same run from another 
 Reports are written to `data/runs/<run_id>/report.md` (for reps) and
 `report.json` (for ABM tooling).
 
-## Reproducing results
+## Repeat runs
 
-LLM output isn't deterministic, so every external call (HTTP and model) is
-recorded under `data/cache/`. Rerun from the recording with no network calls:
-
-```bash
-acct --replay run acme.com
-```
-
-Live runs refetch web data older than 24 hours (`ACCT_CACHE_TTL_HOURS`). Replay uses the
-recording whatever its age, including the date of the original run.
+Model output isn't deterministic, and the web changes, so two live runs on the same account can
+differ in wording and sometimes in which signals or people they find. Every external call (web,
+Sumble and model) is recorded under `data/cache/` on your machine. Live runs reuse web and Sumble
+data younger than 24 hours (`ACCT_CACHE_TTL_HOURS`), so a second run the same day costs few Sumble
+credits. `acct --replay run brex.com` reruns your own earlier run from those recordings without new
+calls; it needs that run's recordings in your `data/` folder.
 
 ## Safety and privacy
 
@@ -121,7 +135,7 @@ recording whatever its age, including the date of the original run.
   ignored. Commit a sample run only after reading it.
 - **Web text is data.** Pages and model output are never executed; prompts tell the model to ignore
   instructions inside the material, and quotes are checked against the page.
-- **Costs are capped.** Each run stops at `SUMBLE_MAX_CREDITS`; `--replay` makes no paid calls.
+- **Costs are capped.** Each run stops at `SUMBLE_MAX_CREDITS` Sumble credits.
 
 ## Layout
 
