@@ -33,3 +33,21 @@ def test_report_renders():
     r = AccountReport(account=Account(query="acme.com", domain="acme.com"), run_id="r1")
     path = report.save(r)
     assert path.read_text().startswith("# acme.com")
+
+
+def test_rep_edits_become_drafting_examples():
+    """An edited draft (rating 3) used to be left out of the examples; the rep's version is the
+    best example there is. A draft later rejected is not an example."""
+    from account_research.models import MessageDraft
+    from account_research.stages import messaging
+    ids = [store.save_draft("r", MessageDraft(channel="email", body=f"Original {i}", contact_name=f"P{i}",
+                                              role_in_deal="Champion")) for i in range(4)]
+    store.add_feedback(draft_id=ids[0], rating=5)                                    # approved as is
+    store.add_feedback(draft_id=ids[1], rating=3, edited_body="Rep's shorter version")  # edited
+    store.add_feedback(draft_id=ids[2], rating=3, edited_body="Edited, then rejected")
+    store.add_feedback(draft_id=ids[2], rating=1, comment="wrong person")
+    store.add_feedback(draft_id=ids[3], rating=2)                                    # weak
+    rows = store.top_rated_drafts()
+    assert [r["draft_id"] for r in rows] == [ids[1], ids[0]]
+    ex = messaging._examples()
+    assert "Rep's shorter version" in ex and "Original 1" not in ex and "rejected" not in ex

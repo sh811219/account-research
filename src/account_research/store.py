@@ -138,11 +138,16 @@ def mark_distilled(ids: list[int]) -> None:
 
 
 def top_rated_drafts(limit: int = 5) -> list[dict]:
-    """Best-rated messages, used as few-shot examples when drafting."""
+    """Few-shot examples for drafting: drafts a rep approved as they were, and drafts a rep edited
+    (their version is the one they'd send). Only each draft's latest verdict counts, so a draft
+    edited and then rejected isn't an example. Edited versions come first: they show what a rep
+    actually wants, not just what they accepted."""
     with connect() as c:
         rows = c.execute(
             "SELECT d.*, f.rating, f.edited_body FROM feedback f JOIN drafts d USING (draft_id)"
-            " WHERE f.rating >= 4 ORDER BY f.rating DESC, f.id DESC LIMIT ?",
+            " WHERE f.id = (SELECT MAX(id) FROM feedback WHERE draft_id = f.draft_id AND rating IS NOT NULL)"
+            " AND (f.rating >= 4 OR (f.rating >= 3 AND f.edited_body IS NOT NULL))"
+            " ORDER BY f.edited_body IS NOT NULL DESC, f.rating DESC, f.id DESC LIMIT ?",
             (limit,),
         ).fetchall()
     return [dict(r) for r in rows]
