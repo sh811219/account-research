@@ -510,8 +510,8 @@ NOT_OWNER_TITLE = re.compile(r"\b(?:partner|investor|venture|ventures|board|jour
 
 
 # When the page gives no title ("Contributors: A, B, C"), say what the page does show.
-UNTITLED = {"author": "Author of the write-up (title not stated)", "leads": "Leads the work (title not stated)",
-            "works_on": "Contributor (title not stated)", "commented": ""}
+UNTITLED = {"author": "Author of the write-up, title not stated", "leads": "Leads the work, title not stated",
+            "works_on": "Contributor, title not stated", "commented": ""}
 
 
 def page_for_people(text: str) -> str:

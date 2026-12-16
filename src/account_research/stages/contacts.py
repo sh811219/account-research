@@ -397,8 +397,12 @@ def run(account: Account, profile: CompanyProfile | None, signals: list[Signal],
             if {new, old} == {"Champion", "Technical evaluator"}:
                 c.role_in_deal = "Technical evaluator and champion"
                 c.note = f"{c.note} {kw.get('note', '')}".strip()
-            elif ORDER.get(new, 9) < ORDER.get(old.split(" and ")[0], 9):
+            elif ORDER.get(new, 9) < ORDER.get(old.split(" and ")[0], 9) or (old, new) == ("Direct report",
+                                                                                         "Team member"):
+                # A direct report who is also on a signal's team: the team says what they work on.
+                # Their reporting line, found first, is kept.
                 c.role_in_deal, c.team, c.note = new, kw.get("team"), kw.get("note", "")
+                c.reports_to = c.reports_to or kw.get("reports_to")
             return c
         found[pid] = _contact(p, **kw)
         return found[pid]
@@ -456,6 +460,11 @@ def run(account: Account, profile: CompanyProfile | None, signals: list[Signal],
                     note=f"Leads or manages Sumble's \"{team['name']}\", whose posts name {tool}. "
                          "In Devin's customer stories this role runs the pilot and measures it.")
 
+        # Before the signal-team search: that search is the most hit-and-miss (a fresh brex.com run
+        # spent its credits there, 3 of 5 signals found no team, and no direct reports were looked up).
+        progress("Looking up direct reports of the buyers and evaluator")
+        _direct_reports(found, add, _hq[0], named)
+
         techs = _techs(top) if top else {}
         for n, s in enumerate(top, 1):
             progress(f"Finding who owns each signal ({n} of {len(top)})")
@@ -499,8 +508,6 @@ def run(account: Account, profile: CompanyProfile | None, signals: list[Signal],
                     reports_to=leader.get("name") if under else None,
                     note=f"On Sumble's \"{team['name']}\"" + ("." if under else "; who they report to isn't known."))
 
-        progress("Looking up direct reports of the buyers and evaluator")
-        _direct_reports(found, add, _hq[0], named)
     except sumble.SumbleError as e:
         _coverage.append(f"Contacts stopped early: {e}.")
     except cache.CacheMiss:  # replaying a live run that stopped at its credit limit

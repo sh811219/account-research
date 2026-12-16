@@ -262,7 +262,7 @@ def test_person_without_a_title_on_the_page_gets_what_the_page_shows(monkeypatch
                         tie="works_on")]))
     s = _signal()
     signals.people_on_pages(BMW, [s], {s.evidence[0].url: page})
-    assert s.people[0].title == "Contributor (title not stated)"
+    assert s.people[0].title == "Contributor, title not stated"  # shown as "Name (title)": no nested brackets
 
 
 def test_data_science_team_doesnt_own_a_software_migration(acme, monkeypatch):
@@ -281,3 +281,17 @@ def test_data_science_team_doesnt_own_a_software_migration(acme, monkeypatch):
     found = contacts.run(Account(query="acme.com", domain="acme.com"), None, [mig])
     assert not any(c.name == "Dee" for c in found)  # a data leader on a neutral team name
     assert any("a data role" in x for x in contacts.coverage())
+
+
+def test_direct_reports_come_before_the_signal_team_search(acme, monkeypatch):
+    """Sample brex.com run: the signal-team search used the credits, 3 of 5 signals found no team,
+    and the cap stopped the run before any direct report was looked up."""
+    mig = Signal(claim="Acme is moving its services to Micronaut 4", why_it_matters="w", use_case=UseCase.migration,
+                 evidence=[Evidence(quote="We use Micronaut and Kotlin.", url="u", kind="job_post")])
+    order = []
+    monkeypatch.setattr(contacts, "_techs", lambda top: {1: ["kotlin"]})
+    monkeypatch.setattr(sumble, "related", lambda pid, d: order.append(d) or [])
+    monkeypatch.setattr(sumble, "teams_using", lambda *a, **k: order.append("signal teams") or [])
+    contacts.run(Account(query="acme.com", domain="acme.com"), None, [mig])
+    assert "direct_reports" in order and order.index("direct_reports") < order.index("signal teams")
+
