@@ -39,7 +39,9 @@ account ──► company research ─┐
 
 ## Setup
 
-Needs Python 3.11 or later (`python3 --version`).
+Needs Python 3.11 or later. Check with `python3 --version`: macOS ships 3.9, which is too old.
+Install a newer one from https://www.python.org/downloads/ or with `brew install python@3.12`, then
+use that interpreter (e.g. `python3.12`) in place of `python3` below.
 
 1. Install:
 

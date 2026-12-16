@@ -29,7 +29,7 @@ from pydantic import BaseModel
 
 from .. import cache, llm
 from ..config import get_settings
-from ..models import Account, AITools, CompanyProfile, Confidence, Contact, Signal, Source
+from ..models import Account, AITools, CompanyProfile, Confidence, Contact, Signal, Source, UseCase
 from ..sources import sumble
 from . import signals as signals_stage
 
@@ -159,9 +159,21 @@ def _signal_words(s: Signal) -> set[str]:
     return _words(" ".join(teams) + " " + s.owner_role)
 
 
-def _pick_team(teams: list[dict], words: set[str]) -> tuple[dict | None, bool]:
+# Data science and analytics teams write Python and SQL with the same tools as everyone, so a
+# technology match can land on them for a software migration (fresh-clone Brex run: the Head of
+# Data as owner of a Kotlin framework upgrade). They own data work only.
+DATA_SCIENCE = re.compile(r"\b(?:data scien\w*|analytics|analyst|head of data|business intelligence|bi|"
+                          r"insights|machine learning research|quant\w*)\b", re.I)
+
+
+def _not_their_work(name_or_title: str, use_case: UseCase) -> bool:
+    return use_case != UseCase.data_migration and bool(DATA_SCIENCE.search(name_or_title or ""))
+
+
+def _pick_team(teams: list[dict], words: set[str], use_case: UseCase | None = None) -> tuple[dict | None, bool]:
     """The team whose name shares the most words with the signal; (team, matched by name)."""
-    teams = [t for t in teams if not NOT_ENGINEERING.search(t["name"])]
+    teams = [t for t in teams if not NOT_ENGINEERING.search(t["name"])
+             and not (use_case and _not_their_work(t["name"], use_case))]
     scored = sorted(teams, key=lambda t: -len(_words(t["name"]) & words))
     if not scored:
         return None, False
@@ -449,7 +461,7 @@ def run(account: Account, profile: CompanyProfile | None, signals: list[Signal],
             progress(f"Finding who owns each signal ({n} of {len(top)})")
             team, by_name = None, False
             for slug in techs.get(n, []):
-                team, by_name = _pick_team(sumble.teams_using(org, slug), _signal_words(s))
+                team, by_name = _pick_team(sumble.teams_using(org, slug), _signal_words(s), s.use_case)
                 if team and by_name:
                     break
             if team is None:
@@ -460,6 +472,10 @@ def run(account: Account, profile: CompanyProfile | None, signals: list[Signal],
                 continue
             if NOT_ENGINEERING.search(leader.get("title") or ""):
                 _coverage.append(f"Contacts: the team found for signal {n} isn't an engineering team.")
+                continue
+            if _not_their_work(leader.get("title") or "", s.use_case):
+                _coverage.append(f"Contacts: the team found for signal {n} is led by {leader.get('title')}, "
+                                 "a data role, not the owner of this work; no owner named.")
                 continue
 
             conf = _confidence(leader.get("confidence"))

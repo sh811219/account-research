@@ -509,6 +509,11 @@ NOT_OWNER_TITLE = re.compile(r"\b(?:partner|investor|venture|ventures|board|jour
                              r"marketing|communications|press)\b", re.I)
 
 
+# When the page gives no title ("Contributors: A, B, C"), say what the page does show.
+UNTITLED = {"author": "Author of the write-up (title not stated)", "leads": "Leads the work (title not stated)",
+            "works_on": "Contributor (title not stated)", "commented": ""}
+
+
 def page_for_people(text: str) -> str:
     """The start of a page plus its author section, within a fixed size."""
     if len(text) <= PEOPLE_HEAD_CHARS + PEOPLE_TAIL_CHARS:
@@ -544,7 +549,7 @@ def people_on_pages(account: Account, signals: list[Signal], pages: dict[str, st
         for s in signals:
             ev = next((e for e in s.evidence if e.url == url), None)
             if ev and not any(x.name == p.name for x in s.people):
-                s.people.append(PagePerson(name=p.name, title=p.title, quote=p.quote, url=url,
+                s.people.append(PagePerson(name=p.name, title=p.title.strip() or UNTITLED[p.tie], quote=p.quote, url=url,
                                            page_title=ev.title))
 
 

@@ -229,3 +229,55 @@ def test_code_review_tool_on_an_unquoted_page_is_found():
 def test_no_tools_found_is_said_not_hidden():
     md = report.to_markdown(AccountReport(account=BMW, run_id="r", ai_tools=AITools()))
     assert "None named in their job posts or the pages read" in md
+
+
+# ---------- after the fresh-clone run ----------
+
+def test_credit_cap_is_never_crossed(monkeypatch):
+    """A fresh brex.com run spent 90 of 80 credits: the check ran at 74, then a people lookup
+    cost 16."""
+    monkeypatch.setenv("SUMBLE_MAX_CREDITS", "80")
+    sumble.reset_budget()
+    calls = []
+    monkeypatch.setattr(sumble, "_live", lambda path, body: calls.append(path) or {"credits_used": 16})
+    for i in range(10):
+        try:
+            sumble.request("/people", {"i": i})
+        except sumble.SumbleError as e:
+            assert "limit of 80" in str(e)
+            break
+    assert sumble.spent() == 80 and len(calls) == 5  # 5 x 16 = 80; a 6th could reach 96
+    sumble.reset_budget()
+    monkeypatch.setattr(sumble, "_live", lambda path, body: {"credits_used": 30})
+    sumble.request("/teams", {"x": 1})  # costs more than the estimate: the estimate rises
+    assert sumble.cost_estimate("/teams") == 30
+
+
+def test_person_without_a_title_on_the_page_gets_what_the_page_shows(monkeypatch):
+    """Fresh-clone run: Brex's post lists "Contributors: A, B, C" with no titles; the people showed
+    as "Bo Park ()"."""
+    page = "How we built our agents. Contributors: Ann Lee, Bo Park, Cy Diaz"
+    monkeypatch.setattr(llm, "structured", lambda *a, **k: signals._People(people=[
+        signals._Person(name="Ann Lee", title="", quote="Contributors: Ann Lee, Bo Park, Cy Diaz", page="P1",
+                        tie="works_on")]))
+    s = _signal()
+    signals.people_on_pages(BMW, [s], {s.evidence[0].url: page})
+    assert s.people[0].title == "Contributor (title not stated)"
+
+
+def test_data_science_team_doesnt_own_a_software_migration(acme, monkeypatch):
+    """Fresh-clone Brex run: the Head of Data and three data scientists became owners of a Kotlin
+    framework migration, matched by technology."""
+    mig = Signal(claim="Acme is moving 500 Kotlin services to Micronaut 4", why_it_matters="w",
+                 use_case=UseCase.migration, evidence=[Evidence(quote="We use Micronaut and Kotlin.", url="u",
+                                                                kind="job_post")])
+    monkeypatch.setattr(contacts, "_techs", lambda top: {1: ["kotlin"]})
+    monkeypatch.setattr(sumble, "teams_using", lambda org, slug, limit=3: [{"team_id": 5, "name": "Data Science"}])
+    monkeypatch.setattr(sumble, "team_people", lambda t, n: [acme(9, "Dee", "Head of Data", "Director")])
+    found = contacts.run(Account(query="acme.com", domain="acme.com"), None, [mig])
+    assert not any(c.name == "Dee" for c in found)
+
+    monkeypatch.setattr(sumble, "teams_using", lambda org, slug, limit=3: [{"team_id": 6, "name": "Platform"}])
+    found = contacts.run(Account(query="acme.com", domain="acme.com"), None, [mig])
+    assert not any(c.name == "Dee" for c in found)  # a data leader on a neutral team name
+    assert any("a data role" in x for x in contacts.coverage())

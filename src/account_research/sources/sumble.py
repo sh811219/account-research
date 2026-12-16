@@ -42,6 +42,18 @@ def reset_budget() -> None:
     global _spent
     _spent = 0
     errors.clear()
+    _most.clear()
+
+
+# What one call can cost, so a call that could cross the limit isn't made (a fresh brex.com run
+# reached 90 of 80: the check ran at 74, and the next people lookup cost 16). Starting figures are
+# the most each kind cost in that run; they rise to the most seen this run.
+COST = {"/people": 16, "/teams": 5, "/organizations": 2}
+_most: dict[str, int] = {}
+
+
+def cost_estimate(path: str) -> int:
+    return max(COST.get(path, 5), _most.get(path, 0))
 
 
 def spent() -> int:
@@ -89,11 +101,13 @@ def request(path: str, body: dict) -> dict:
 
     def fetch() -> dict:
         global _spent
-        if _spent >= budget():
-            raise SumbleError(f"stopped at this run's limit of {budget()} Sumble credits "
-                              "(raise SUMBLE_MAX_CREDITS to allow more)")
+        if _spent + cost_estimate(path) > budget():  # a call's cost isn't known until it returns
+            raise SumbleError(f"stopped at this run's limit of {budget()} Sumble credits, "
+                              f"{_spent} spent (raise SUMBLE_MAX_CREDITS to allow more)")
         d = _live(path, body)
-        _spent += int(d.get("credits_used") or 0)
+        used = int(d.get("credits_used") or 0)
+        _spent += used
+        _most[path] = max(_most.get(path, 0), used)
         return d
 
     d = cache.cached("sumble", {"path": path, "body": body}, fetch, expires=True)
